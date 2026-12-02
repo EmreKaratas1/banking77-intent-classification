@@ -1,0 +1,2 @@
+model,train_fraction,seed,train_examples,validation_examples,validation_accuracy,validation_macro_f1,pipeline_fit_seconds,device,test_evaluated
+M0,1.0,42,7993,1999,0.8519259629814907,0.8481714925927554,4.639357799984282,CPU,false

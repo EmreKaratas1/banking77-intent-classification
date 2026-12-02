@@ -1,0 +1,60 @@
+# Banking77 Intent Classification
+
+An experimental comparison of text classification models for 77 banking customer intents. The project starts with a classical baseline and small neural networks, then extends to pretrained recurrent networks, encoder transformers and parameter-efficient fine-tuning of decoder language models.
+
+**Status:** work in progress. Only verified validation results are listed. The test set is reserved for final evaluation after model selection.
+
+## Dataset and evaluation
+
+The [BANKING77 dataset](https://github.com/PolyAI-LDN/task-specific-datasets/tree/master/banking_data) contains 10,003 original training queries and 3,080 original test queries. Four repeated training rows and seven normalized training/test overlaps were removed before a stratified 80/20 split (seed 42).
+
+| Split | Examples | Classes |
+|---|---:|---:|
+| Training | 7,993 | 77 |
+| Validation | 1,999 | 77 |
+| Test | 3,080 | 77 |
+
+The original test set is unchanged. Saved file fingerprints ensure that experiments use the same splits. The main metrics are accuracy and macro F1. Training-data fractions of 25%, 50% and 100% are supported.
+
+## Current results
+
+| Model | Training data | Validation accuracy | Validation macro F1 |
+|---|---:|---:|---:|
+| TF-IDF + Logistic Regression | 100% | 85.19% | 0.8482 |
+| Embedding + Dense | 100% | Under review | Under review |
+| Embedding + CNN | 100% | Planned | Planned |
+
+See [results/validation_summary.csv](results/validation_summary.csv) for the verified baseline. Training times depend on hardware and are reported with their device context.
+
+## Reproduce the baseline
+
+Use Python 3.14.10, the version used for the local experiments. In PowerShell, from the repository root:
+
+```powershell
+py -3.14 -m venv .venv
+$p = ".\.venv\Scripts\python.exe"
+& $p -m pip install -r requirements.txt
+& $p .\09_Code\prepare_data.py
+& $p .\09_Code\validate_banking77_data.py
+& $p .\09_Code\run_baseline.py --fraction 1.0
+```
+
+The preparation script downloads the official CSVs and verifies the expected data fingerprints. If the upstream data changes, use `--raw-dir` with the original saved source files. Generated data and experiment artifacts stay outside version control.
+
+For the neural models, install the tested Windows CUDA build separately, on a compatible NVIDIA driver:
+
+```powershell
+& $p -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+& $p .\09_Code\run_neural.py --model M1 --smoke
+& $p .\09_Code\run_neural.py --model M1 --fraction 1.0
+```
+
+Use `--device cpu` if CUDA is unavailable. The smoke runs are functional checks, not model comparison results. Every full run stores its configuration and validation artifacts under `10_Experiments/Runs`.
+
+## Dataset attribution
+
+The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
+
+Casanueva, I., Temčinas, T., Gerz, D., Henderson, M., and Vulić, I. (2020). [Efficient Intent Detection with Dual Sentence Encoders](https://aclanthology.org/2020.nlp4convai-1.5/).
+
+This project is developed with AI-assisted programming support. Results, experiment settings and limitations are documented so they can be independently checked.

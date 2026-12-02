@@ -1,0 +1,30 @@
+# Local environment and Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.vscode/
+.env
+.env.*
+
+# Course materials, data and generated artifacts
+01_Instructions/
+02_Proposal/
+03_References/
+04_Data/
+05_Notebooks/
+06_Report/
+07_Presentation/
+08_Submission/
+10_Experiments/
+11_Model_Cache/
+*.zip
+*.joblib
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+.DS_Store
+Thumbs.db
