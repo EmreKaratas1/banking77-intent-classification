@@ -18,13 +18,17 @@ The original test set is unchanged. Saved file fingerprints ensure that experime
 
 ## Current results
 
-| Model | Training data | Validation accuracy | Validation macro F1 |
-|---|---:|---:|---:|
-| TF-IDF + Logistic Regression | 100% | 85.19% | 0.8482 |
-| Embedding + Dense | 100% | Under review | Under review |
-| Embedding + CNN | 100% | Planned | Planned |
+Validation accuracy / macro F1 (single seed 42):
 
-See [results/validation_summary.csv](results/validation_summary.csv) for the verified baseline. Training times depend on hardware and are reported with their device context.
+| Model | 25% (1,998) | 50% (3,996) | 100% (7,993) |
+|---|---:|---:|---:|
+| TF-IDF + Logistic Regression | 72.94% / 0.6931 | 80.24% / 0.7863 | 85.19% / 0.8482 |
+| Embedding + Dense | 68.08% / 0.6671 | 78.24% / 0.7757 | 84.29% / 0.8456 |
+| Embedding + CNN | 69.08% / 0.6777 | 78.79% / 0.7868 | 82.24% / 0.8232 |
+
+All nine conditions use the same validation set and nested, stratified training subsets. Neural checkpoints are selected by minimum validation loss, with up to 20 epochs and early stopping. The test set has not been evaluated.
+
+See [results/validation_summary.csv](results/validation_summary.csv) for full-precision metrics, run identifiers, timing scope, and device information. CPU pipeline fit times and GPU training times (including epoch validation) are not directly comparable.
 
 ## Reproduce the baseline
 
