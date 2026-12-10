@@ -23,10 +23,8 @@ from run_neural import save_json, seed_everything
 
 
 def make_loaders(train, validation, labels, root, device, batch_size):
-    train_sample = train.groupby("category").sample(n=2, random_state=SPLIT_SEED)
-    valid_sample = validation.groupby("category").sample(n=1, random_state=SPLIT_SEED)
-    train_tokens, train_counts = tokenize_df(train_sample, "text", n_workers=0)
-    valid_tokens, _ = tokenize_df(valid_sample, "text", n_workers=0)
+    train_tokens, train_counts = tokenize_df(train, "text", n_workers=0)
+    valid_tokens, _ = tokenize_df(validation, "text", n_workers=0)
     frame = pd.concat(
         [train_tokens.assign(is_valid=False), valid_tokens.assign(is_valid=True)],
         ignore_index=True,
@@ -37,8 +35,10 @@ def make_loaders(train, validation, labels, root, device, batch_size):
         get_y=ColReader("category"),
         splitter=ColSplitter("is_valid"),
     )
+    # Batch normalization in the training head needs at least two examples.
     return block.dataloaders(
-        frame, path=root, bs=batch_size, num_workers=0, drop_last=False, device=device,
+        frame, path=root, bs=batch_size, num_workers=0,
+        drop_last=len(train) % batch_size == 1, device=device,
     )
 
 
@@ -65,6 +65,8 @@ def run(root, device, batch_size):
     seed_everything(SPLIT_SEED)
     torch.set_num_threads(4)
     train, validation, labels = load_training_validation(root)
+    train = train.groupby("category").sample(n=2, random_state=SPLIT_SEED)
+    validation = validation.groupby("category").sample(n=1, random_state=SPLIT_SEED)
     loaders = make_loaders(train, validation, labels, root, device, batch_size)
     if list(loaders.vocab[1]) != labels:
         raise RuntimeError("Fastai class order differs from the common label order")

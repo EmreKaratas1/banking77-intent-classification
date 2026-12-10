@@ -69,6 +69,16 @@ The script downloads fastai's WikiText-103 AWD-LSTM weights on first use. It sam
 
 The run saves `smoke_summary.json` under `10_Experiments/Runs`, including peak PyTorch CUDA memory when run on GPU. This check uses a small sample. Full-data accuracy and macro F1 belong in the main results table after the full experiment.
 
+## Train the pretrained AWD-LSTM on the full training split
+
+```powershell
+& $p -u .\09_Code\run_awd_lstm.py --device cuda --fraction 1.0 --batch-size 8
+```
+
+M3 uses the fingerprinted training and validation splits and a vocabulary fitted on training text. It trains the head first, then opens the last recurrent layer before fine-tuning the full encoder. The final stage allows up to six epochs and stops after three epochs without a new minimum validation loss. The checkpoint with the lowest validation loss across all stages supplies the reported accuracy and macro F1.
+
+The full-data run assigns 7,993 training rows and validates against all 1,999 validation rows. If the final training batch would contain one row, the loader drops that batch because the classifier uses batch normalization. Each run directory includes configuration, epoch history, the best checkpoint, and row-aligned validation predictions. The test split is reserved for final evaluation.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
