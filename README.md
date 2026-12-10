@@ -60,7 +60,7 @@ Use `--device cpu` if CUDA is unavailable. The smoke runs are functional checks,
 After preparing the data and installing the Windows CUDA build above, run:
 
 ```powershell
-& $p -m pip install --only-binary=:all: fastai==2.8.12 'torch==2.11.0+cu128' 'torchvision==0.26.0+cu128'
+& $p -m pip install --only-binary=:all: fastai==2.8.12 fastdownload==0.0.8 'torch==2.11.0+cu128' 'torchvision==0.26.0+cu128'
 & $p -m pip check
 & $p .\09_Code\smoke_awd_lstm.py --device cuda
 ```
