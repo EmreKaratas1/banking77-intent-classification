@@ -55,10 +55,26 @@ For the neural models, install the tested Windows CUDA build separately, on a co
 
 Use `--device cpu` if CUDA is unavailable. The smoke runs are functional checks, not model comparison results. Every full run stores its configuration and validation artifacts under `10_Experiments/Runs`.
 
+## Run the pretrained AWD-LSTM smoke test
+
+After preparing the data and installing the Windows CUDA build above, run:
+
+```powershell
+& $p -m pip install --only-binary=:all: fastai==2.8.12 'torch==2.11.0+cu128' 'torchvision==0.26.0+cu128'
+& $p -m pip check
+& $p .\09_Code\smoke_awd_lstm.py --device cuda
+```
+
+The script downloads fastai's WikiText-103 AWD-LSTM weights on first use. It samples two training and one validation example per intent from the fingerprinted splits and builds its vocabulary from the sampled training text. The check trains one epoch with a frozen encoder and one after unfreezing. It verifies finite losses, an encoder parameter update, and output covering all 77 intents.
+
+The run saves `smoke_summary.json` under `10_Experiments/Runs`, including peak PyTorch CUDA memory when run on GPU. This check uses a small sample. Full-data accuracy and macro F1 belong in the main results table after the full experiment.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
 
 Casanueva, I., Temčinas, T., Gerz, D., Henderson, M., and Vulić, I. (2020). [Efficient Intent Detection with Dual Sentence Encoders](https://aclanthology.org/2020.nlp4convai-1.5/).
+
+The AWD-LSTM smoke test uses the [fastai text learner](https://docs.fast.ai/text/text.learner.html) and the pretrained language model associated with [ULMFiT](https://aclanthology.org/P18-1031/).
 
 This project is developed with AI-assisted programming support. Results, experiment settings and limitations are documented so they can be independently checked.
