@@ -79,6 +79,28 @@ M3 uses the fingerprinted training and validation splits and a vocabulary fitted
 
 The full-data run assigns 7,993 training rows and validates against all 1,999 validation rows. If the final training batch would contain one row, the loader drops that batch because the classifier uses batch normalization. Each run directory includes configuration, epoch history, the best checkpoint, and row-aligned validation predictions. The test split is reserved for final evaluation.
 
+## Pilot the M4 transformer
+
+From the same environment, install Transformers and run the BERT-base pilot:
+
+```powershell
+& $p -m pip install --only-binary=:all: transformers==4.57.6
+& $p -m pip check
+& $p -u .\09_Code\smoke_transformer.py --device cuda --model bert --steps 12 --batch-size 2 --max-length 64
+```
+
+The pilot loads [BERT-base](https://huggingface.co/google-bert/bert-base-uncased) and initializes a fresh 77-class head. It runs a few AdamW steps with dynamically padded batches, checks the validation logits for shape and finite values, and records runtime and peak CUDA memory. The weights are cached locally and the run saves only pilot metrics. If memory or throughput is limiting, repeat the pilot with `--model distilbert`.
+
+## Train the M4 transformer on the full training split
+
+```powershell
+& $p -u .\09_Code\run_transformer.py --device cuda --model bert --fraction 1.0 --batch-size 2 --max-length 64 --accumulation-steps 8 --epochs 3
+```
+
+M4 uses the same fingerprinted train and validation splits as the other models. The default BERT revision matches the CUDA pilot. It fine-tunes the complete encoder and the new intent head with AdamW and a linearly decaying schedule after warmup. Eight accumulated microbatches of two examples give an effective batch size of 16. The final, smaller group contributes in proportion to its actual sample count.
+
+The runner logs each epoch and saves its lowest-validation-loss checkpoint and the matching validation predictions. The run directory also includes the configuration, epoch history, and final validation metrics. The test split is reserved for final evaluation. If a run is interrupted after a completed epoch, the saved checkpoint and history remain available in that run directory.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
