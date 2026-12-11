@@ -134,6 +134,17 @@ The first command checks the proposed batch on the local GPU using the cached mo
 
 M5 trains on the same fingerprinted split as M4 and selects the checkpoint with the lowest validation loss. Each run records its configuration, epoch history, aligned validation predictions, class report, and metrics. Each new best epoch saves the LoRA weights and the classification head in an adapter checkpoint. The pinned base weights are loaded from the model cache. The test split is reserved for final evaluation.
 
+## Evaluate the six selected checkpoints
+
+From the repository root, set `$course` to the root containing the processed data and the six local runs identified by `results/validation_summary.csv`. Use the Python environment that trained the checkpoints.
+
+```powershell
+& $p .\09_Code\evaluate_test.py --data-root $course --check-only
+& $p -u .\09_Code\evaluate_test.py --data-root $course --device cuda
+```
+
+The first command checks the run metadata and checkpoint sizes without opening the test split. The second loads the saved checkpoints and evaluates the original 3,080 test examples. It uses the recorded tokenization and label maps, the local BERT tokenizer and configuration, and the pinned Qwen base model from the local cache. It writes a combined test summary, per-model predictions, confusion matrices and class reports, and a checkpoint manifest under `10_Experiments/Final_Test`.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
