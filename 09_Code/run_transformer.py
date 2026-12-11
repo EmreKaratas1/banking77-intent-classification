@@ -21,7 +21,10 @@ from smoke_transformer import LEARNING_RATE, MODELS, make_loader
 BERT_REVISION = "86b5e0934494bd15c9632b12f734a8a67f723594"
 
 
-def train_epoch(model, loader, optimizer, scheduler, device, accumulation_steps, epoch):
+def train_epoch(model, loader, optimizer, scheduler, device, accumulation_steps, epoch, *, scaler=None):
+    if scaler is None:
+        scaler = torch.amp.GradScaler(device.type, enabled=False)
+    use_amp = scaler.is_enabled()
     model.train()
     optimizer.zero_grad(set_to_none=True)
     loss_sum = samples_seen = updates = 0
@@ -32,18 +35,25 @@ def train_epoch(model, loader, optimizer, scheduler, device, accumulation_steps,
         labels = batch["labels"]
         if (step - 1) % accumulation_steps == 0:
             group_samples = min(group_size, total_samples - samples_seen)
-        loss = model(**{key: value.to(device) for key, value in batch.items()}).loss
+        with torch.autocast(device.type, dtype=torch.float16, enabled=use_amp):
+            loss = model(**{key: value.to(device) for key, value in batch.items()}).loss
         loss_value = loss.item()
         if not math.isfinite(loss_value):
             raise RuntimeError(f"Non-finite training loss at epoch {epoch}, batch {step}.")
-        (loss * (len(labels) / group_samples)).backward()
+        scaler.scale(loss * (len(labels) / group_samples)).backward()
         samples_seen += len(labels)
         loss_sum += loss_value * len(labels)
         if step % accumulation_steps == 0 or step == len(loader):
+            scale_before = scaler.get_scale()
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, foreach=False)
-            optimizer.step()
-            scheduler.step()
+            scaler.step(optimizer)
+            scaler.update()
             optimizer.zero_grad(set_to_none=True)
+            if scaler.get_scale() < scale_before:
+                print(f"Epoch {epoch} | FP16 gradient overflow at batch {step}; update skipped", flush=True)
+                continue
+            scheduler.step()
             updates += 1
             if updates == 1 or updates % 50 == 0:
                 print(f"Epoch {epoch} | update {updates}/{total_updates} | "

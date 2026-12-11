@@ -115,6 +115,17 @@ M5 uses [Qwen3-0.6B-Base](https://huggingface.co/Qwen/Qwen3-0.6B-Base) at a pinn
 
 The first run downloads about 1.2 GB of model weights to the local model cache. The pilot saves `pilot_metrics.json` under `10_Experiments/Runs` with the run settings, step losses, and peak PyTorch CUDA memory. The test split is reserved for final evaluation.
 
+## Train the M5 Qwen3 LoRA classifier on the full training split
+
+```powershell
+& $p -u .\09_Code\smoke_qwen.py --device cuda --steps 24 --batch-size 4 --max-length 64
+& $p -u .\09_Code\run_qwen.py --device cuda --fraction 1.0 --batch-size 4 --accumulation-steps 4 --max-length 64 --epochs 3
+```
+
+The first command checks the proposed batch on the local GPU using the cached model weights. Run full training after the batch check passes. If batch 4 runs out of GPU memory, try batch 2 and eight accumulation steps for the same effective batch of 16.
+
+M5 trains on the same fingerprinted split as M4 and selects the checkpoint with the lowest validation loss. Each run records its configuration, epoch history, aligned validation predictions, class report, and metrics. Each new best epoch saves the LoRA weights and the classification head in an adapter checkpoint. The pinned base weights are loaded from the model cache. The test split is reserved for final evaluation.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
