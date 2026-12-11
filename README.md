@@ -26,9 +26,17 @@ Validation accuracy / macro F1 (single seed 42):
 | Embedding + Dense | 68.08% / 0.6671 | 78.24% / 0.7757 | 84.29% / 0.8456 |
 | Embedding + CNN | 69.08% / 0.6777 | 78.79% / 0.7868 | 82.24% / 0.8232 |
 
-All nine conditions use the same validation set and nested, stratified training subsets. Neural checkpoints are selected by minimum validation loss, with up to 20 epochs and early stopping. The test set has not been evaluated.
+The nine M0–M2 conditions use nested, stratified training subsets. The CSV also lists the selected full-data validation runs for M3 AWD-LSTM, M4 BERT-base, and M5 Qwen3 LoRA. All twelve conditions use the same validation set. The neural checkpoints are selected by minimum validation loss. The test set is reserved for final evaluation.
 
 See [results/validation_summary.csv](results/validation_summary.csv) for full-precision metrics, run identifiers, timing scope, and device information. CPU pipeline fit times and GPU training times (including epoch validation) are not directly comparable.
+
+To rebuild the three selected full-data rows from local artifacts, pass the run identifiers from the CSV to `09_Code/summarize_validation.py`. For example, in PowerShell:
+
+```powershell
+& $p .\09_Code\summarize_validation.py --data-root $course --m3-run $m3Run --m4-run $m4Run --m5-run $m5Run
+```
+
+Here `$course` is the local root containing the processed splits and experiment runs. Set `$m3Run`, `$m4Run`, and `$m5Run` to the directory names under `10_Experiments/Runs`. The script verifies the fixed row identities, recomputes accuracy and macro F1, and checks the selected checkpoints before updating the CSV.
 
 ## Reproduce the baseline
 
