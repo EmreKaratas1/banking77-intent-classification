@@ -2,7 +2,7 @@
 
 An experimental comparison of text classification models for 77 banking customer intents. The project starts with a classical baseline and small neural networks, then extends to pretrained recurrent networks, encoder transformers and parameter-efficient fine-tuning of decoder language models.
 
-**Status:** work in progress. Only verified validation results are listed. The test set is reserved for final evaluation after model selection.
+**Status:** the validation experiments and held-out evaluation of the six selected models are complete.
 
 ## Dataset and evaluation
 
@@ -26,7 +26,7 @@ Validation accuracy / macro F1 (single seed 42):
 | Embedding + Dense | 68.08% / 0.6671 | 78.24% / 0.7757 | 84.29% / 0.8456 |
 | Embedding + CNN | 69.08% / 0.6777 | 78.79% / 0.7868 | 82.24% / 0.8232 |
 
-The nine M0–M2 conditions use nested, stratified training subsets. The CSV also lists the selected full-data validation runs for M3 AWD-LSTM, M4 BERT-base, and M5 Qwen3 LoRA. All twelve conditions use the same validation set. The neural checkpoints are selected by minimum validation loss. The test set is reserved for final evaluation.
+The nine M0–M2 conditions use nested, stratified training subsets. The CSV also lists the selected full-data validation runs for M3 AWD-LSTM, M4 BERT-base, and M5 Qwen3 LoRA. All twelve conditions use the same validation set. The neural checkpoints were selected by minimum validation loss before held-out evaluation.
 
 See [results/validation_summary.csv](results/validation_summary.csv) for full-precision metrics, run identifiers, timing scope, and device information. CPU pipeline fit times and GPU training times (including epoch validation) are not directly comparable.
 
@@ -37,6 +37,23 @@ To rebuild the three selected full-data rows from local artifacts, pass the run 
 ```
 
 Here `$course` is the local root containing the processed splits and experiment runs. Set `$m3Run`, `$m4Run`, and `$m5Run` to the directory names under `10_Experiments/Runs`. The script verifies the fixed row identities, recomputes accuracy and macro F1, and checks the selected checkpoints before updating the CSV.
+
+## Held-out test results
+
+The six models trained on the full split (seed 42) were evaluated on the original 3,080 test queries, with 40 queries per intent. The table is ordered by test accuracy.
+
+| Model | Accuracy | Macro F1 | Correct / 3,080 |
+|---|---:|---:|---:|
+| M5 · Qwen3-0.6B LoRA | **91.40%** | **0.9142** | **2,815** |
+| M3 · Pretrained AWD-LSTM | 88.31% | 0.8836 | 2,720 |
+| M1 · Embedding + Dense | 85.29% | 0.8537 | 2,627 |
+| M0 · TF-IDF + Logistic Regression | 84.74% | 0.8455 | 2,610 |
+| M2 · Embedding + CNN | 82.92% | 0.8291 | 2,554 |
+| M4 · BERT-base | 81.07% | 0.7896 | 2,497 |
+
+M5 achieved 3.08 percentage points higher accuracy than M3. On paired test rows, M5 correctly classified 186 examples that M3 missed, and M3 correctly classified 91 examples that M5 missed. The most frequent directed error for M5 was `top_up_reverted` predicted as `top_up_failed` (6 of 40 examples with the true intent). These results describe the recorded model configurations and seed.
+
+See [results/test_summary.csv](results/test_summary.csv) for full-precision test metrics and run IDs, and [results/test_error_pairs.csv](results/test_error_pairs.csv) for the five most frequent directed errors per model. Evaluation times include model setup. M0 ran on CPU and M1–M5 ran on a GTX 1650 Ti with CUDA.
 
 ## Reproduce the baseline
 
