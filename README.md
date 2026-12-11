@@ -101,6 +101,20 @@ M4 uses the same fingerprinted train and validation splits as the other models. 
 
 The runner logs each epoch and saves its lowest-validation-loss checkpoint and the matching validation predictions. The run directory also includes the configuration, epoch history, and final validation metrics. The test split is reserved for final evaluation. If a run is interrupted after a completed epoch, the saved checkpoint and history remain available in that run directory.
 
+## Pilot Qwen3-0.6B with LoRA
+
+Use the same Windows CUDA environment and the Transformers version from M4.
+
+```powershell
+& $p -m pip install --only-binary=:all: peft==0.18.1 accelerate==1.12.0
+& $p -m pip check
+& $p -u .\09_Code\smoke_qwen.py --device cuda --steps 12 --batch-size 1 --max-length 64
+```
+
+M5 uses [Qwen3-0.6B-Base](https://huggingface.co/Qwen/Qwen3-0.6B-Base) at a pinned revision. The CUDA pilot loads the frozen backbone in FP16 and optimizes FP32 LoRA adapters on the query and value projections and a new 77-class head. It samples two training examples and one validation example per intent. The pilot verifies that the adapter and head update and that the validation logits have the expected shape and finite values.
+
+The first run downloads about 1.2 GB of model weights to the local model cache. The pilot saves `pilot_metrics.json` under `10_Experiments/Runs` with the run settings, step losses, and peak PyTorch CUDA memory. The test split is reserved for final evaluation.
+
 ## Dataset attribution
 
 The dataset is provided by PolyAI under [CC BY 4.0](https://github.com/PolyAI-LDN/task-specific-datasets/blob/master/LICENSE). The source files are not committed here; the preparation script documents the modifications to the training split.
